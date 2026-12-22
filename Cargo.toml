@@ -1,0 +1,63 @@
+[package]
+name = "woulda"
+version = "0.6.1"
+edition = "2024"
+rust-version = "1.100.0"
+description = "Event-driven backtesting: composable indicators and rules, realistic fills, margin, currencies and metrics."
+readme = "README.md"
+keywords = ["backtesting", "trading", "finance", "indicators", "quant"]
+categories = ["finance", "simulation"]
+license = "MIT"
+repository = "https://github.com/jojo2504/woulda"
+
+[dependencies]
+rayon = { version = "1", optional = true }
+serde = { version = "1", features = ["derive"], optional = true }
+thiserror = "2.0.21"
+# Exchange time zones (sessions, daylight saving), with the tz database
+# bundled so results do not depend on the machine.
+jiff = { version = "1", default-features = false, features = ["std", "tzdb-bundle-always"] }
+time = { version = "0.3.55", features = ["macros"] }
+yahoo_finance_api = { version = "5.0.0", optional = true }
+
+[features]
+default = ["yahoo", "parallel"]
+# Spread run preparation over all cores (`Engine::run_parallel`).
+parallel = ["dep:rayon"]
+# Fetch market data from Yahoo Finance.
+yahoo = ["dep:yahoo_finance_api"]
+# Futures contracts: multipliers, per-contract margins (Instrument::Future).
+futures = []
+# Perpetual swaps: leverage, cross/isolated margin, maintenance tiers,
+# funding, bankruptcy (Instrument::Perpetual).
+crypto = []
+# Serialize and Deserialize on settings, results and metrics.
+serde = ["dep:serde", "time/serde-well-known"]
+
+[dev-dependencies]
+# Only the tests need a runtime; users bring their own for `fetch_data`.
+tokio = { version = "1.54.1", features = ["macros", "rt-multi-thread"] }
+criterion = "0.7"
+serde_json = { version = "1", features = ["float_roundtrip"] }
+
+[[example]]
+name = "quickstart"
+required-features = ["yahoo"]
+
+[[example]]
+name = "futures"
+required-features = ["futures"]
+
+[[example]]
+name = "perpetual"
+required-features = ["crypto"]
+
+[[bench]]
+name = "engine"
+harness = false
+required-features = ["parallel"]
+
+# Release with debug info, for profilers (samply).
+[profile.profiling]
+inherits = "release"
+debug = true
